@@ -1,0 +1,50 @@
+name: Android APK (EAS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_message:
+        description: Optional note shown on the Expo build
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Build installable Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Set up Expo and authenticate with EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start the EAS Android APK build
+        env:
+          BUILD_MESSAGE: ${{ inputs.build_message }}
+        run: |
+          if [ -n "$BUILD_MESSAGE" ]; then
+            eas build --platform android --profile preview --non-interactive --no-wait --message "$BUILD_MESSAGE"
+          else
+            eas build --platform android --profile preview --non-interactive --no-wait
+          fi
